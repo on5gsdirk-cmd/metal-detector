@@ -79,7 +79,7 @@ Detector → app:
 
 ```
 D,<s1>,<s2>,<vbat>         ~28 Hz, ruwe 12-bit waarden (gemiddelde van de laatste avg pulsen), batterij in V
-CFG,pw=130,d1=20,d2=60,f=60,avg=4,vcal=1.000,lowbat=9.5,rlow=47,legacy=0,name=ESP32_Spirit_PI-3,fw=3.0.2
+CFG,pw=130,d1=20,d2=60,f=60,avg=4,vcal=1.000,lowbat=9.5,rlow=47,legacy=0,name=ESP32_Spirit_PI-3,fw=3.0.3
 INFO,adc_us=..,pw_us=..,t1_us=..,t2_us=..,split=0|1,batraw=..   gemeten timing + ruwe batterij-ADC
 OK  |  OK,reboot  |  ERR,<range|value|syntax|unknown|unknown_key|too_long|lowbat>
 ```

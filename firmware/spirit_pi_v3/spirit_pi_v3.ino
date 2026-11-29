@@ -130,12 +130,16 @@ static void measureTask(void *) {
       portEXIT_CRITICAL(&g_mux);
     }
 
-    int64_t now = esp_timer_get_time();
-
-    // Batterij elke 500 ms (tussen twee pulsen, nooit tijdens een meting).
-    if (now - lastBat > 500000 || vbatFilt < 0) {
+    // Batterij elke 500 ms, altijd direct NA een meting (nooit vlak ervoor):
+    // na het wisselen van ADC-kanaal "onthoudt" de sample-condensator nog even
+    // de vorige spanning, en het signaal komt hoogohmig binnen via R16.
+    // Een wegwerpmeting op het signaalkanaal zet de ADC weer goed.
+    auto batteryCheck = [&]() {
+      int64_t now = esp_timer_get_time();
+      if (!(now - lastBat > 500000 || vbatFilt < 0)) return;
       int braw = 0;
       float v = readBatteryVolts(p.vcal, p.rlow, braw);
+      (void)adcSignal();
       vbatFilt = vbatFilt < 0 ? v : vbatFilt * 0.7f + v * 0.3f;
       bool low = g_lowbat;
       if (p.lowbat > 0) {
@@ -148,9 +152,10 @@ static void measureTask(void *) {
       g_vbat = vbatFilt; g_lowbat = low; g_batRaw = braw;
       portEXIT_CRITICAL(&g_mux);
       lastBat = now;
-    }
+    };
 
-    if (g_lowbat) { pulseLow(); continue; }
+    if (vbatFilt < 0) batteryCheck();   // eerste meting bij opstart
+    if (g_lowbat) { pulseLow(); batteryCheck(); continue; }
 
     // Past er geen volledige ADC-conversie tussen d1 en d2 (core 3.x: ~40 µs),
     // dan om beurten meten: s1 bij de ene puls, s2 bij de volgende. Zo valt
@@ -192,6 +197,7 @@ static void measureTask(void *) {
       portENTER_CRITICAL(&g_mux);
       g_adcUs = g_adcUs * 0.95f + 0.05f * conv;
       portEXIT_CRITICAL(&g_mux);
+      batteryCheck();
       continue;
     }
     if (split) { s1 = pendingS1; splitPhase = 0; }
@@ -211,6 +217,7 @@ static void measureTask(void *) {
       pwAcc = t1Acc = t2Acc = 0; tN = t1N = t2N = 0;
     }
     portEXIT_CRITICAL(&g_mux);
+    batteryCheck();
   }
 }
 
