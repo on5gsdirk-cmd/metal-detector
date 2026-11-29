@@ -11,7 +11,7 @@
 #include <BluetoothSerial.h>
 #include <Preferences.h>
 #include <esp_timer.h>
-#include <esp_gap_bt_api.h>
+#include <esp_bt.h>   // esp_bredr_tx_power_set
 #include <soc/gpio_reg.h>
 #include "pi_protocol.h"
 
