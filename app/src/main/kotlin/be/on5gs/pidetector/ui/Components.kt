@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,11 @@ fun NeonCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
             .shadow(14.dp, RoundedCornerShape(22.dp), ambientColor = neon.accent, spotColor = neon.accent),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = neon.card),
-        border = BorderStroke(1.dp, neon.cardBorder),
+        border = if (neon.isFun)
+            BorderStroke(1.5.dp, Brush.sweepGradient(listOf(
+                Color(0xFFFF3DF2), Color(0xFFFFE600), Color(0xFF7CFF4F), Color(0xFF00F5D4),
+                Color(0xFF4F7CFF), Color(0xFFB04FFF), Color(0xFFFF3DF2))))
+        else BorderStroke(1.dp, neon.cardBorder),
     ) {
         Column(Modifier.padding(16.dp), content = content)
     }

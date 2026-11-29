@@ -67,9 +67,7 @@
     <string name="theme_standard">Standaard</string>
     <string name="theme_coin_hunters">Muntenshuppers</string>
     <string name="theme_standard_hint">Donker met rode neon, rustig voor lange zoektochten.</string>
-    <string name="theme_coin_hunters_hint">Psychedelische achtergrond, walvisgezang tijdens het zoeken en rinkelende muntjes bij metaal!</string>
-    <string name="fun_keep_tone">Detectortoon ook laten horen</string>
-    <string name="fun_keep_tone_hint">Naast walvis en munten ook de gewone VCO-/pieptoon.</string>
+    <string name="theme_coin_hunters_hint">Uitbundige psychedelische kleuren en walvisgezang op de achtergrond tijdens het zoeken. De detectortoon blijft gewoon werken.</string>
     <string name="show_graph">Live grafiek tonen</string>
     <string name="sound">Geluid</string>
     <string name="volume">Volume</string>
@@ -132,4 +130,7 @@
     <string name="msg_learn_failed">Te weinig signaal geleerd, probeer opnieuw dichter bij de spoel.</string>
     <string name="msg_learned">Geleerd: %s</string>
     <string name="msg_detector_error">Detector meldt fout: %s</string>
+    <string name="target_none">Geen doel</string>
+    <string name="whale_volume">Walvisvolume</string>
+    <string name="whale_volume_hint">Hoe luid het walvisgezang klinkt naast de detectortoon.</string>
 </resources>

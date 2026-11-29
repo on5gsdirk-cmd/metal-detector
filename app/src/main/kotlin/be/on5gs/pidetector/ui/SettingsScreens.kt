@@ -165,9 +165,8 @@ fun SoundDisplayScreen(prefs: AppPrefs, onUpdate: ((AppPrefs) -> AppPrefs) -> Un
             }
             Hint(stringResource(if (prefs.theme == AppTheme.COIN_HUNTERS) R.string.theme_coin_hunters_hint else R.string.theme_standard_hint))
             if (prefs.theme == AppTheme.COIN_HUNTERS) {
-                SwitchRow(stringResource(R.string.fun_keep_tone), a.funKeepDetectorTone, stringResource(R.string.fun_keep_tone_hint)) { v ->
-                    audio { it.copy(funKeepDetectorTone = v) }
-                }
+                FloatParam(stringResource(R.string.whale_volume), "${(a.whaleVolume * 100).roundToInt()} %", a.whaleVolume, 0f..1f,
+                    stringResource(R.string.whale_volume_hint)) { v -> audio { it.copy(whaleVolume = v) } }
             }
             SwitchRow(stringResource(R.string.show_graph), prefs.showGraph) { v -> onUpdate { it.copy(showGraph = v) } }
         }

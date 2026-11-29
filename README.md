@@ -120,9 +120,10 @@ valt dan precies op tijd; de prijs is dat een meetpaar twee pulsen kost.
 ### Thema's
 
 - **Standaard**: donker met rode neon en een rustig radarraster.
-- **Muntenshuppers**: psychedelische, draaiende regenboogachtergrond die wilder wordt bij sterk signaal. Tijdens het zoeken
-  hoor je **walvisgezang**; als er metaal gevonden wordt **rinkelen er muntjes**. De gewone detectortoon kan erbij
-  (instelling *Detectortoon ook laten horen*).
+- **Muntenshuppers**: een levende, psychedelische caleidoscoop (draaiende regenboog, gloeiende spiegelende bloemblaadjes,
+  spiraalarmen, moiré en pulserende ringen) die sneller en feller wordt bij sterk signaal, met regenboogranden rond de kaarten.
+  Op de achtergrond klinkt **walvisgezang**: frasen en thema's die zich herhalen en langzaam veranderen, met formanten, ademruis,
+  onderwatergalm en zeeruis. De detectortoon blijft gewoon werken; het walvisvolume is apart instelbaar.
 
 Alle geluiden worden live gegenereerd (synthese), er zitten geen geluidsbestanden in de app.
 

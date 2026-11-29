@@ -1,7 +1,6 @@
 package be.on5gs.pidetector.ui
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -16,6 +15,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import be.on5gs.pidetector.data.AppTheme
 import kotlin.math.cos
 import kotlin.math.min
@@ -53,72 +56,89 @@ private fun StandardBackground(level: () -> Float) {
 }
 
 /**
- * Muntenshuppers: draaiende regenboog-spiraal, pulserende ringen in wisselende
- * kleuren en zwevende kleurbollen. Wordt wilder naarmate het signaal stijgt.
+ * Muntenshuppers: een levende caleidoscoop. Lagen (van onder naar boven):
+ * schuivend regenbooggradiënt, draaiende regenboog-sweep, spiegelende
+ * caleidoscoop-bloemblaadjes (additief, gloeiend), spiraalarmen, moiré-ringen
+ * en pulserende ringen. Alles draait sneller en feller naarmate het signaal stijgt.
  */
 @Composable
 private fun PsychedelicBackground(level: () -> Float) {
     val tr = rememberInfiniteTransition(label = "psy")
-    val spin by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "spin")
-    val hue by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "hue")
-    val pulse by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "pulse")
-    val wob by tr.animateFloat(0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "wob")
+    val time by tr.animateFloat(0f, 10_000f, infiniteRepeatable(tween(10_000_000, easing = LinearEasing)), label = "time")
 
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
         val l = level().coerceIn(0f, 1f)
-        val c = Offset(size.width / 2, size.height * 0.38f)
+        val t = time                         // seconden
+        val hue = (t * 40f) % 360f
+        val c = Offset(size.width / 2, size.height * 0.40f)
         val maxR = size.height
+        fun col(h: Float, s: Float = 1f, v: Float = 1f, a: Float = 1f) =
+            Color.hsv(((h % 360f) + 360f) % 360f, s, v).copy(alpha = a)
 
-        drawRect(Color(0xFF0A0014))
+        // 1. schuivend regenbooggradiënt als basis
+        val ang = t * 0.15f
+        drawRect(
+            Brush.linearGradient(
+                (0..6).map { col(hue + it * 55f, 0.95f, 0.55f) },
+                start = Offset(c.x + cos(ang) * maxR, c.y + sin(ang) * maxR),
+                end = Offset(c.x - cos(ang) * maxR, c.y - sin(ang) * maxR),
+            )
+        )
 
-        // draaiende regenboog-sweep
-        val rainbow = (0..6).map { Color.hsv((hue + it * 60f) % 360f, 0.95f, 0.75f) }
-        rotate(spin * (1f + 2f * l), c) {
-            drawCircle(Brush.sweepGradient(rainbow, c), radius = maxR, center = c, alpha = 0.55f)
+        // 2. draaiende regenboog-sweep
+        rotate(t * (25f + 90f * l), c) {
+            drawCircle(Brush.sweepGradient((0..8).map { col(hue + it * 45f) }, c), radius = maxR, center = c, alpha = 0.45f)
         }
 
-        // spiraalarmen
-        for (arm in 0 until 6) {
-            val base = arm * 60f + spin * 1.5f
-            var prev: Offset? = null
-            for (s in 0..60) {
-                val r = s / 60f * maxR * 0.9f
-                val a = Math.toRadians((base + s * 7f).toDouble())
-                val p = Offset(c.x + cos(a).toFloat() * r, c.y + sin(a).toFloat() * r)
-                prev?.let {
-                    drawLine(Color.hsv((hue + arm * 60f + s * 4f) % 360f, 1f, 1f), it, p,
-                        strokeWidth = 3f + s * 0.35f, alpha = 0.35f)
+        // 3. caleidoscoop: 12 spiegelende segmenten met gloeiende bloemblaadjes
+        val segs = 12
+        val speed = 1f + 2.5f * l
+        for (k in 0 until segs) {
+            rotate(k * 360f / segs + t * 8f * speed, c) {
+                scale(if (k % 2 == 0) 1f else -1f, 1f, c) {
+                    for (i in 0 until 6) {
+                        val r = size.width * (0.10f + 0.07f * i + 0.05f * sin(t * (0.7f + 0.23f * i) * speed + i))
+                        val a = (0.25f + 0.2f * sin(t * (0.5f + 0.17f * i) + i * 1.7f))   // radialen binnen het segment
+                        val p = Offset(c.x + cos(a) * r, c.y + sin(a) * r)
+                        val pr = size.width * (0.05f + 0.035f * sin(t * 1.3f + i * 2f).let { it * it }) * (1f + 0.6f * l)
+                        drawCircle(
+                            Brush.radialGradient(listOf(col(hue + i * 50f, 0.85f, 1f, 0.9f), Color.Transparent), center = p, radius = pr),
+                            radius = pr, center = p, blendMode = BlendMode.Plus,
+                        )
+                    }
                 }
+            }
+        }
+
+        // 4. spiraalarmen
+        for (arm in 0 until 8) {
+            val base = arm * 45f + t * 30f * speed
+            var prev: Offset? = null
+            for (s in 0..50) {
+                val r = s / 50f * maxR * 0.85f
+                val a = Math.toRadians((base + s * 8f).toDouble())
+                val p = Offset(c.x + cos(a).toFloat() * r, c.y + sin(a).toFloat() * r)
+                prev?.let { drawLine(col(hue + arm * 45f + s * 6f), it, p, strokeWidth = 2f + s * 0.4f, alpha = 0.35f, blendMode = BlendMode.Screen) }
                 prev = p
             }
         }
 
-        // pulserende ringen naar buiten
-        for (i in 0 until 7) {
-            val ph = (pulse + i / 7f) % 1f
-            val r = ph * min(size.width, size.height) * (0.9f + 0.5f * l)
-            drawCircle(
-                Color.hsv((hue + i * 50f) % 360f, 1f, 1f),
-                radius = r, center = c, alpha = (1f - ph) * (0.45f + 0.4f * l),
-                style = Stroke(width = 6f + 18f * l),
-            )
+        // 5. moiré: twee zwevende sets dunne ringen
+        val off = size.width * 0.06f
+        for (set in 0..1) {
+            val mc = Offset(c.x + off * cos(t * 0.6f + set * 3.1f), c.y + off * sin(t * 0.8f + set * 3.1f))
+            for (i in 1..28) drawCircle(col(hue + 180f + set * 90f, 0.6f, 1f, 0.18f), radius = i * size.width * 0.045f, center = mc, style = Stroke(2.2f))
         }
 
-        // zwevende bollen (lava-lamp)
-        for (b in 0 until 5) {
-            val bx = size.width * (0.5f + 0.38f * sin(wob + b * 1.3f))
-            val by = size.height * (0.5f + 0.42f * cos(wob * 0.7f + b * 2.1f))
-            val br = size.width * (0.25f + 0.08f * sin(wob * 2 + b))
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(Color.hsv((hue + 180f + b * 72f) % 360f, 0.9f, 1f).copy(alpha = 0.45f), Color.Transparent),
-                    center = Offset(bx, by), radius = br,
-                ),
-                radius = br, center = Offset(bx, by),
-            )
+        // 6. pulserende ringen naar buiten
+        for (i in 0 until 8) {
+            val ph = ((t * (0.4f + 0.8f * l)) + i / 8f) % 1f
+            val r = ph * min(size.width, size.height) * (0.95f + 0.5f * l)
+            drawCircle(col(hue + i * 45f), radius = r, center = c, alpha = (1f - ph) * (0.5f + 0.4f * l),
+                style = Stroke(width = 5f + 20f * l), blendMode = BlendMode.Plus)
         }
 
-        // donkere waas zodat tekst leesbaar blijft
-        drawRect(Color.Black.copy(alpha = 0.35f - 0.15f * l))
+        // 7. lichte waas zodat de tekst op de kaarten leesbaar blijft
+        drawRect(Color.Black.copy(alpha = 0.22f - 0.12f * l))
     }
 }

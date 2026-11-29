@@ -66,9 +66,7 @@
     <string name="theme_standard">Standard</string>
     <string name="theme_coin_hunters">Coin Hunters</string>
     <string name="theme_standard_hint">Dark with red neon, calm for long hunts.</string>
-    <string name="theme_coin_hunters_hint">Psychedelic background, whale song while hunting and jingling coins when metal is found!</string>
-    <string name="fun_keep_tone">Also play the detector tone</string>
-    <string name="fun_keep_tone_hint">Play the normal VCO/beep tone alongside whales and coins.</string>
+    <string name="theme_coin_hunters_hint">Wild psychedelic colours and whale song in the background while hunting. The detector tone keeps working as usual.</string>
     <string name="show_graph">Show live graph</string>
     <string name="sound">Sound</string>
     <string name="volume">Volume</string>
@@ -131,4 +129,7 @@
     <string name="msg_learn_failed">Not enough signal learned, try again closer to the coil.</string>
     <string name="msg_learned">Learned: %s</string>
     <string name="msg_detector_error">Detector reports error: %s</string>
+    <string name="target_none">No target</string>
+    <string name="whale_volume">Whale volume</string>
+    <string name="whale_volume_hint">How loud the whale song plays next to the detector tone.</string>
 </resources>

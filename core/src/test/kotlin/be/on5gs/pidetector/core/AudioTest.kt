@@ -50,15 +50,23 @@ class AudioTest {
         assertTrue(buf.drop(4410).all { it.toInt() == 0 })
     }
 
-    @Test fun funModeMakesSoundAndCoinsOnTarget() {
+    @Test fun funModeWhaleIsAudibleWithoutClipping() {
         val g = SoundGenerator(44100)
-        g.settings = AudioSettings(volume = 1f)
+        g.settings = AudioSettings(volume = 1f, whaleVolume = 1f)
         g.control = SoundControl(active = true, funMode = true)
-        val quiet = ShortArray(44100 * 3); g.render(quiet)
-        assertTrue("walvis hoorbaar", quiet.any { abs(it.toInt()) > 500 })
-        g.control = SoundControl(active = true, level = 0.8f, targetPresent = true, funMode = true)
-        val coin = ShortArray(8820); g.render(coin)
-        assertTrue(coin.any { abs(it.toInt()) > 2000 })
+        val buf = ShortArray(44100 * 20); g.render(buf)
+        val loud = buf.count { abs(it.toInt()) > 1500 }
+        val clipped = buf.count { abs(it.toInt()) >= 31990 }
+        assertTrue("walvis hoorbaar ($loud)", loud > 44100)
+        assertTrue("te veel clipping ($clipped)", clipped < buf.size / 1000)
+    }
+
+    @Test fun whaleOffWhenNotFunMode() {
+        val g = SoundGenerator(44100)
+        g.settings = AudioSettings(volume = 1f, whaleVolume = 1f)
+        g.control = SoundControl(active = false, funMode = false)
+        val buf = ShortArray(44100); g.render(buf)
+        assertTrue(buf.all { it.toInt() == 0 })
     }
 
     @Test fun simulatorProducesTargets() {

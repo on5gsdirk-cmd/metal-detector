@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.on5gs.pidetector.ConnState
@@ -227,17 +228,23 @@ private fun TargetCard(live: LiveState) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.target_fast), color = neon.textDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.target_slow), color = neon.textDim, fontSize = 12.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.target_fast), color = neon.textDim, fontSize = 12.sp, minLines = 2, modifier = Modifier.weight(1f))
+            HSpace(8)
+            Text(stringResource(R.string.target_slow), color = neon.textDim, fontSize = 12.sp, minLines = 2, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
+        // Vaste hoogte: de kaart mag niet groeien/krimpen als er een doel verschijnt.
         val m = live.match
-        when {
-            live.legacy -> Hint(stringResource(R.string.target_legacy))
-            m != null -> Text(
-                stringResource(R.string.target_match, m.target.name, m.percent),
-                color = neon.accent2, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 6.dp),
-            )
-            ratio != null -> Text(stringResource(R.string.target_ratio, ratio), color = neon.text, modifier = Modifier.padding(top = 6.dp))
+        Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
+            when {
+                live.legacy -> Text(stringResource(R.string.target_legacy), color = neon.textDim, fontSize = 13.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                m != null -> Text(
+                    stringResource(R.string.target_match, m.target.name, m.percent),
+                    color = neon.accent2, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                ratio != null -> Text(stringResource(R.string.target_ratio, ratio), color = neon.text, maxLines = 1)
+                else -> Text(stringResource(R.string.target_none), color = neon.textDim, maxLines = 1)
+            }
         }
         Hint(stringResource(R.string.target_disclaimer))
     }
