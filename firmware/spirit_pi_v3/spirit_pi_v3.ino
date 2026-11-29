@@ -368,33 +368,47 @@ void loop() {
 
   uint32_t nowMs = millis();
 
-  // Data aan ~28 Hz (elke 36 ms), lopend gemiddelde over de laatste 'avg' pulsen.
-  if (nowMs - g_lastData >= 36) {
-    g_lastData = nowMs;
-    int32_t sum1 = 0, sum2 = 0; int n; uint32_t pc; float vbat; bool low; pi::Settings c;
+  // Data: lopend gemiddelde over de laatste 'avg' meetparen, ~25-30 Hz.
+  // Het zenden is gekoppeld aan de pulsen: een D-regel vertrekt meteen nadat
+  // een meetpaar klaar is, zodat UART/Bluetooth-verkeer nooit op een vast
+  // "zwevend" moment tijdens een meting valt (gaf een golf van ~3 Hz in s1/s2).
+  {
+    int32_t sum1 = 0, sum2 = 0; int n; uint32_t pc; float vbat; bool low, split; pi::Settings c;
     portENTER_CRITICAL(&g_mux);
-    n = g_ringFill;
-    for (int i = 0; i < n; ++i) { sum1 += g_ring1[i]; sum2 += g_ring2[i]; }
-    pc = g_pulseCount; vbat = g_vbat; low = g_lowbat; c = g_cfg;
+    pc = g_pulseCount; low = g_lowbat;
     portEXIT_CRITICAL(&g_mux);
 
     char buf[64];
     if (low) {
       // geen pulsen: alleen spanning tonen (5 Hz) + af en toe melding
       if (nowMs - g_lastLowbatMsg >= 2000) { g_lastLowbatMsg = nowMs; sendLine("ERR,lowbat"); }
-      static uint32_t lastLowD = 0;
-      if (nowMs - lastLowD >= 200) {
-        lastLowD = nowMs;
+      if (nowMs - g_lastData >= 200) {
+        g_lastData = nowMs;
+        portENTER_CRITICAL(&g_mux); vbat = g_vbat; c = g_cfg; portEXIT_CRITICAL(&g_mux);
         if (c.legacy) pi::formatLegacy(c, 0, vbat, buf, sizeof buf);
         else pi::formatData(0, 0, vbat, buf, sizeof buf);
         sendLine(buf);
       }
-    } else if (n > 0 && pc != g_lastSentPulse) {   // alleen als er nieuwe pulsen zijn
-      g_lastSentPulse = pc;
-      int s1 = (sum1 + n / 2) / n, s2 = (sum2 + n / 2) / n;
-      if (c.legacy) pi::formatLegacy(c, s2, vbat, buf, sizeof buf);
-      else pi::formatData(s1, s2, vbat, buf, sizeof buf);
-      sendLine(buf);
+    } else if (pc != g_lastSentPulse) {
+      portENTER_CRITICAL(&g_mux);
+      split = g_split; c = g_cfg;
+      portEXIT_CRITICAL(&g_mux);
+      int pairsPerSec = split ? c.f / 2 : c.f;
+      uint32_t step = (uint32_t)(pairsPerSec / 25 > 1 ? pairsPerSec / 25 : 1);
+      if (pc - g_lastSentPulse >= step) {
+        portENTER_CRITICAL(&g_mux);
+        n = g_ringFill;
+        for (int i = 0; i < n; ++i) { sum1 += g_ring1[i]; sum2 += g_ring2[i]; }
+        pc = g_pulseCount; vbat = g_vbat;
+        portEXIT_CRITICAL(&g_mux);
+        g_lastSentPulse = pc;
+        if (n > 0) {
+          int s1 = (sum1 + n / 2) / n, s2 = (sum2 + n / 2) / n;
+          if (c.legacy) pi::formatLegacy(c, s2, vbat, buf, sizeof buf);
+          else pi::formatData(s1, s2, vbat, buf, sizeof buf);
+          sendLine(buf);
+        }
+      }
     }
   }
 
@@ -409,5 +423,5 @@ void loop() {
     Serial.println(buf);
   }
 
-  delay(2);
+  delay(1);   // snel genoeg om direct na een meetpaar te zenden
 }
