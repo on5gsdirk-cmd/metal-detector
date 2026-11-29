@@ -17,7 +17,7 @@ data class ProcessorSettings(
     val autoBalanceTauS: Float = 8f,
     val polarity: Polarity = Polarity.ABSOLUTE,
     val balanceDurationMs: Long = 1000,
-    /** Demping: lopend gemiddelde over zoveel ontvangen waarden (1 = uit). */
+    /** Demping: mediaanfilter + lopend gemiddelde over zoveel waarden (1 = alle filtering uit). */
     val smoothing: Int = 3,
 ) {
     companion object {
@@ -66,9 +66,27 @@ class SignalProcessor(var settings: ProcessorSettings = ProcessorSettings()) {
     private var smPos = 0
     private var smFill = 0
 
-    /** Lopend gemiddelde over de laatste [ProcessorSettings.smoothing] ruwe waarden. */
-    private fun smooth(raw1: Int, raw2: Int): Pair<Float, Float> {
+    private val med1 = IntArray(3)
+    private val med2 = IntArray(3)
+    private var medN = 0
+
+    /** Mediaan van de laatste 3 waarden: één losse uitschieter verdwijnt volledig. */
+    private fun median3(buf: IntArray, v: Int): Int {
+        buf[0] = buf[1]; buf[1] = buf[2]; buf[2] = v
+        if (medN < 3) return v
+        val a = buf[0]; val b = buf[1]; val c = buf[2]
+        return maxOf(minOf(a, b), minOf(maxOf(a, b), c))
+    }
+
+    /** Mediaanfilter + lopend gemiddelde over de laatste [ProcessorSettings.smoothing] waarden. */
+    private fun smooth(rawIn1: Int, rawIn2: Int): Pair<Float, Float> {
+        if (medN < 3) medN++
         val n = settings.smoothing.coerceIn(ProcessorSettings.SMOOTHING)
+        // demping 1 = alle filtering uit; vanaf 2 ook het mediaanfilter
+        val m1 = median3(med1, rawIn1)
+        val m2 = median3(med2, rawIn2)
+        val raw1 = if (n >= 2) m1 else rawIn1
+        val raw2 = if (n >= 2) m2 else rawIn2
         sm1[smPos] = raw1.toFloat(); sm2[smPos] = raw2.toFloat()
         smPos = (smPos + 1) % sm1.size
         if (smFill < sm1.size) smFill++

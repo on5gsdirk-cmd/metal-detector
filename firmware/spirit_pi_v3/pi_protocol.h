@@ -9,7 +9,7 @@
 #include <string.h>
 #include <ctype.h>
 
-#define PI_FW_VERSION "3.0.4"
+#define PI_FW_VERSION "3.0.5"
 
 namespace pi {
 
@@ -277,8 +277,19 @@ inline int formatCfg(const Settings &s, char *out, size_t n) {
                   s.legacy ? 1 : 0, s.name, PI_FW_VERSION);
 }
 
+// XOR-controlesom over alle tekens (zoals NMEA). De app gooit regels met een
+// foute som weg: bij een haperende Bluetooth-verbinding kunnen tekens verloren
+// gaan, en "D,2472,2669" -> "D,2472,269" gaf dan een valse uitschieter.
+inline unsigned char checksum(const char *s) {
+  unsigned char c = 0;
+  while (*s) c ^= (unsigned char)*s++;
+  return c;
+}
+
 inline int formatData(int s1, int s2, float vbat, char *out, size_t n) {
-  return snprintf(out, n, "D,%d,%d,%.2f", s1, s2, (double)vbat);
+  int len = snprintf(out, n, "D,%d,%d,%.2f", s1, s2, (double)vbat);
+  if (len < 0 || (size_t)len + 4 > n) return len;
+  return len + snprintf(out + len, n - len, "*%02X", checksum(out));
 }
 
 // Oud formaat: <signaal/freq/duty/volt>, signaal = late sample / 10, duty = pw/10.

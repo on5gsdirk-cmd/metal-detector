@@ -12,6 +12,14 @@ class ProtocolTest {
         assertEquals(Message.Data(1, 2, 0f), Protocol.parse("  D,1,2,0.00\r"))
     }
 
+    @Test fun checksum() {
+        val body = "D,2472,2669,11.69"
+        val sum = "%02X".format(Protocol.checksum(body))
+        assertEquals(Message.Data(2472, 2669, 11.69f), Protocol.parse("$body*$sum"))
+        assertNull(Protocol.parse("D,2472,269,11.69*$sum"))   // verloren teken
+        assertNull(Protocol.parse("$body*ZZ"))
+    }
+
     @Test fun rejectsBrokenData() {
         assertNull(Protocol.parse("D,12"))
         assertNull(Protocol.parse("D,a,2,3"))

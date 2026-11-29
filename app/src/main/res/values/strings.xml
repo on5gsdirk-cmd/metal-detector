@@ -134,5 +134,5 @@
     <string name="whale_volume">Walvisvolume</string>
     <string name="whale_volume_hint">Hoe luid het walvisgezang klinkt naast de detectortoon.</string>
     <string name="smoothing">Demping</string>
-    <string name="smoothing_hint">Middelt de laatste metingen: hoger = rustiger signaal, maar iets trager. 3–5 is een goed begin.</string>
+    <string name="smoothing_hint">Filtert losse uitschieters weg en middelt de laatste metingen: hoger = rustiger, maar iets trager. 1 = alle filtering uit; 3–5 is een goed begin.</string>
 </resources>

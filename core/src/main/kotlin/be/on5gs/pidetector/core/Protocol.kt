@@ -39,8 +39,16 @@ object Protocol {
 
     /** Parseert één ontvangen regel; geeft null bij onbekende of beschadigde regels. */
     fun parse(rawLine: String): Message? {
-        val line = rawLine.trim()
+        var line = rawLine.trim()
         if (line.isEmpty()) return null
+        // optionele controlesom "*HH" (firmware >= 3.0.5): beschadigde regels weggooien
+        val star = line.lastIndexOf('*')
+        if (star > 0 && star == line.length - 3) {
+            val want = line.substring(star + 1).toIntOrNull(16) ?: return null
+            val body = line.substring(0, star)
+            if (checksum(body) != want) return null
+            line = body
+        }
         if (line.startsWith("<")) return parseLegacy(line)
         val parts = line.split(',')
         return when (parts[0]) {
@@ -58,6 +66,13 @@ object Protocol {
             "ERR" -> Message.Error(parts.drop(1).joinToString(",").ifEmpty { "?" })
             else -> null
         }
+    }
+
+    /** XOR van alle tekens, zoals in de firmware. */
+    fun checksum(s: String): Int {
+        var c = 0
+        for (ch in s) c = c xor (ch.code and 0xFF)
+        return c
     }
 
     private fun keyValues(parts: List<String>): Map<String, String> =

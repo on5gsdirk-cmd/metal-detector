@@ -133,5 +133,5 @@
     <string name="whale_volume">Whale volume</string>
     <string name="whale_volume_hint">How loud the whale song plays next to the detector tone.</string>
     <string name="smoothing">Smoothing</string>
-    <string name="smoothing_hint">Averages the latest readings: higher = calmer signal but slightly slower. 3–5 is a good start.</string>
+    <string name="smoothing_hint">Removes single spikes and averages the latest readings: higher = calmer but slightly slower. 1 = all filtering off; 3–5 is a good start.</string>
 </resources>

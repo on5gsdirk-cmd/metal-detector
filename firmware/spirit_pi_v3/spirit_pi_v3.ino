@@ -11,7 +11,6 @@
 #include <BluetoothSerial.h>
 #include <Preferences.h>
 #include <esp_timer.h>
-#include <esp_bt.h>   // esp_bredr_tx_power_set
 #include <soc/gpio_reg.h>
 #include "pi_protocol.h"
 
@@ -347,9 +346,6 @@ void setup() {
 
   SerialBT.register_callback(btCallback);
   SerialBT.begin(g_cfg.name);
-  // Lager zendvermogen = kleinere stroompieken = minder storing op de ADC.
-  // De telefoon ligt vlakbij, enkele meters bereik is ruim voldoende.
-  esp_bredr_tx_power_set(ESP_PWR_LVL_N12, ESP_PWR_LVL_N3);
 
   esp_timer_create_args_t targs = {};
   targs.callback = &pulseTimerCb;

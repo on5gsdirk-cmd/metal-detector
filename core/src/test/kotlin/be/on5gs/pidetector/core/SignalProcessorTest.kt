@@ -80,12 +80,22 @@ class SignalProcessorTest {
         assertEquals(1001f, sp.zero1!!, 0.5f)
     }
 
-    @Test fun smoothingDampsSpikes() {
+    @Test fun singleSpikeIsRemoved() {
         val sp = balanced(ProcessorSettings(smoothing = 4, sensitivity = 10))
         var t = 2000L
         repeat(10) { sp.process(1001, 500, t); t += 40 }
-        val spike = sp.process(1081, 500, t)          // eenmalige uitschieter van 80
-        assertEquals(20f, spike.d1, 1f)               // gedempt tot 80/4
+        val spike = sp.process(1801, 100, t); t += 40  // eenmalige (beschadigde) uitschieter
+        assertEquals(0f, spike.d1, 0.5f)                // mediaanfilter: verdwijnt volledig
+        val after = sp.process(1001, 500, t)
+        assertEquals(0f, after.d1, 0.5f)
+    }
+
+    @Test fun realTargetStillPassesFilters() {
+        val sp = balanced(ProcessorSettings(smoothing = 3, sensitivity = 10))
+        var t = 2000L
+        var r: Reading? = null
+        repeat(6) { r = sp.process(1041, 520, t); t += 40 }   // aanhoudend signaal
+        assertEquals(40f, r!!.d1, 1f)
     }
 
     @Test fun unbalancedGivesZero() {
