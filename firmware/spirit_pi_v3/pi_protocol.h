@@ -9,7 +9,7 @@
 #include <string.h>
 #include <ctype.h>
 
-#define PI_FW_VERSION "3.0.3"
+#define PI_FW_VERSION "3.0.4"
 
 namespace pi {
 
@@ -18,7 +18,7 @@ static const int PW_MIN = 20,   PW_MAX = 300,  PW_DEF = 130;
 static const int D1_MIN = 8,    D1_MAX = 150,  D1_DEF = 20;
 static const int D2_GAP = 10,   D2_MAX = 300,  D2_DEF = 60;   // d2 >= d1 + D2_GAP
 static const int FREQ_MIN = 20,    FREQ_MAX = 200,   FREQ_DEF = 60;
-static const int AVG_MIN = 1,   AVG_MAX = 32,  AVG_DEF = 4;
+static const int AVG_MIN = 1,   AVG_MAX = 32,  AVG_DEF = 8;
 static const float VCAL_MIN = 0.8f, VCAL_MAX = 1.2f, VCAL_DEF = 1.0f;
 static const float LOWBAT_MIN = 0.0f, LOWBAT_MAX = 14.0f, LOWBAT_DEF = 9.5f; // 0 = uit
 // Onderste weerstand van de batterijdeler (kOhm); de bovenste is 100k (R2).
@@ -249,6 +249,26 @@ class LineReader {
   bool overflow_;
   char legacy_ = 0;
 };
+
+// ---- robuust gemiddelde -----------------------------------------------------
+// Getrimd gemiddelde: sorteert de laatste n samples en laat het hoogste en
+// laagste kwart weg. Losse uitschieters (bv. door Bluetooth-zendpieken die de
+// ADC verstoren) tellen zo niet mee. n <= 64.
+inline int trimmedMean(const int32_t *v, int n) {
+  if (n <= 0) return 0;
+  int32_t tmp[64];
+  if (n > 64) n = 64;
+  for (int i = 0; i < n; ++i) {               // insertion sort, n is klein
+    int32_t x = v[i]; int j = i - 1;
+    while (j >= 0 && tmp[j] > x) { tmp[j + 1] = tmp[j]; --j; }
+    tmp[j + 1] = x;
+  }
+  int k = n >= 4 ? n / 4 : 0;
+  int64_t sum = 0;
+  for (int i = k; i < n - k; ++i) sum += tmp[i];
+  int m = n - 2 * k;
+  return (int)((sum + m / 2) / m);
+}
 
 // ---- uitgaande regels -----------------------------------------------------
 inline int formatCfg(const Settings &s, char *out, size_t n) {

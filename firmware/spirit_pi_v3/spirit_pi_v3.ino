@@ -11,6 +11,7 @@
 #include <BluetoothSerial.h>
 #include <Preferences.h>
 #include <esp_timer.h>
+#include <esp_gap_bt_api.h>
 #include <soc/gpio_reg.h>
 #include "pi_protocol.h"
 
@@ -346,6 +347,9 @@ void setup() {
 
   SerialBT.register_callback(btCallback);
   SerialBT.begin(g_cfg.name);
+  // Lager zendvermogen = kleinere stroompieken = minder storing op de ADC.
+  // De telefoon ligt vlakbij, enkele meters bereik is ruim voldoende.
+  esp_bredr_tx_power_set(ESP_PWR_LVL_N12, ESP_PWR_LVL_N3);
 
   esp_timer_create_args_t targs = {};
   targs.callback = &pulseTimerCb;
@@ -380,7 +384,7 @@ void loop() {
   // een meetpaar klaar is, zodat UART/Bluetooth-verkeer nooit op een vast
   // "zwevend" moment tijdens een meting valt (gaf een golf van ~3 Hz in s1/s2).
   {
-    int32_t sum1 = 0, sum2 = 0; int n; uint32_t pc; float vbat; bool low, split; pi::Settings c;
+    int n; uint32_t pc; float vbat; bool low, split; pi::Settings c;
     portENTER_CRITICAL(&g_mux);
     pc = g_pulseCount; low = g_lowbat;
     portEXIT_CRITICAL(&g_mux);
@@ -403,14 +407,16 @@ void loop() {
       int pairsPerSec = split ? c.f / 2 : c.f;
       uint32_t step = (uint32_t)(pairsPerSec / 25 > 1 ? pairsPerSec / 25 : 1);
       if (pc - g_lastSentPulse >= step) {
+        int32_t r1[RING], r2[RING];
         portENTER_CRITICAL(&g_mux);
         n = g_ringFill;
-        for (int i = 0; i < n; ++i) { sum1 += g_ring1[i]; sum2 += g_ring2[i]; }
+        for (int i = 0; i < n; ++i) { r1[i] = g_ring1[i]; r2[i] = g_ring2[i]; }
         pc = g_pulseCount; vbat = g_vbat;
         portEXIT_CRITICAL(&g_mux);
         g_lastSentPulse = pc;
         if (n > 0) {
-          int s1 = (sum1 + n / 2) / n, s2 = (sum2 + n / 2) / n;
+          // getrimd gemiddelde: uitschieters (radio-storing) vallen weg
+          int s1 = pi::trimmedMean(r1, n), s2 = pi::trimmedMean(r2, n);
           if (c.legacy) pi::formatLegacy(c, s2, vbat, buf, sizeof buf);
           else pi::formatData(s1, s2, vbat, buf, sizeof buf);
           sendLine(buf);

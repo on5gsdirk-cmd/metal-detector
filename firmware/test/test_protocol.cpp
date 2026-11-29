@@ -20,7 +20,7 @@ static Result run(Settings &s, const char *line) {
 
 int main() {
   Settings s; setDefaults(s);
-  CHECK(s.pw == 130 && s.d1 == 20 && s.d2 == 60 && s.f == 60 && s.avg == 4);
+  CHECK(s.pw == 130 && s.d1 == 20 && s.d2 == 60 && s.f == 60 && s.avg == 8);
 
   CHECK(run(s, "GET").action == ACT_GET);
   CHECK(run(s, "get").action == ACT_GET);
@@ -97,11 +97,22 @@ int main() {
   CHECK(rd.feed('\n') == LineReader::TOO_LONG);
   CHECK(rd.feed('\n') == LineReader::LINE);
 
+  // getrimd gemiddelde
+  {
+    int32_t a1[] = {100, 102, 98, 101, 99, 400, 100, 0};   // twee uitschieters
+    CHECK(trimmedMean(a1, 8) == 100);
+    int32_t a2[] = {10, 20, 30};
+    CHECK(trimmedMean(a2, 3) == 20);
+    int32_t a3[] = {7};
+    CHECK(trimmedMean(a3, 1) == 7);
+    CHECK(trimmedMean(a3, 0) == 0);
+  }
+
   // format
   char out[200];
   setDefaults(s);
   formatCfg(s, out, sizeof out);
-  CHECK(strcmp(out, "CFG,pw=130,d1=20,d2=60,f=60,avg=4,vcal=1.000,lowbat=9.5,rlow=47,legacy=0,name=ESP32_Spirit_PI-3,fw=3.0.3") == 0);
+  CHECK(strcmp(out, "CFG,pw=130,d1=20,d2=60,f=60,avg=8,vcal=1.000,lowbat=9.5,rlow=47,legacy=0,name=ESP32_Spirit_PI-3,fw=3.0.4") == 0);
   formatData(1234, 567, 12.345f, out, sizeof out);
   CHECK(strcmp(out, "D,1234,567,12.35") == 0 || strcmp(out, "D,1234,567,12.34") == 0);
   formatLegacy(s, 567, 12.0f, out, sizeof out);

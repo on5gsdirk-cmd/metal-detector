@@ -9,7 +9,7 @@ import org.junit.Test
 
 class SignalProcessorTest {
 
-    private fun balanced(settings: ProcessorSettings = ProcessorSettings()): SignalProcessor {
+    private fun balanced(settings: ProcessorSettings = ProcessorSettings(smoothing = 1)): SignalProcessor {
         val sp = SignalProcessor(settings)
         sp.startBalance()
         var t = 0L
@@ -38,7 +38,7 @@ class SignalProcessorTest {
     }
 
     @Test fun signalAfterBalanceAndLevel() {
-        val sp = balanced(ProcessorSettings(sensitivity = 10))
+        val sp = balanced(ProcessorSettings(smoothing = 1, sensitivity = 10))
         val r = sp.process(1041, 520, 2000)
         assertEquals(40f, r.d1, 0.6f)
         assertEquals(20f, r.d2, 0.01f)
@@ -48,12 +48,12 @@ class SignalProcessorTest {
     }
 
     @Test fun polarity() {
-        val abs = balanced(ProcessorSettings(polarity = Polarity.ABSOLUTE))
+        val abs = balanced(ProcessorSettings(smoothing = 1, polarity = Polarity.ABSOLUTE))
         assertEquals(30f, abs.process(971, 500, 2000).d1, 0.6f)
-        val norm = balanced(ProcessorSettings(polarity = Polarity.NORMAL))
+        val norm = balanced(ProcessorSettings(smoothing = 1, polarity = Polarity.NORMAL))
         assertEquals(-30f, norm.process(971, 500, 2000).d1, 0.6f)
         assertEquals(0f, norm.process(971, 500, 2040).level, 0f)
-        val inv = balanced(ProcessorSettings(polarity = Polarity.INVERTED))
+        val inv = balanced(ProcessorSettings(smoothing = 1, polarity = Polarity.INVERTED))
         assertEquals(30f, inv.process(971, 500, 2000).d1, 0.6f)
     }
 
@@ -66,7 +66,7 @@ class SignalProcessorTest {
     }
 
     @Test fun autoBalanceFollowsDrift() {
-        val sp = balanced(ProcessorSettings(autoBalance = true, autoBalanceTauS = 2f))
+        val sp = balanced(ProcessorSettings(smoothing = 1, autoBalance = true, autoBalanceTauS = 2f))
         var t = 2000L
         repeat(400) { sp.process(1100, 550, t); t += 40 }   // 16 s ~ 8 tijdconstanten
         assertEquals(1100f, sp.zero1!!, 1f)
@@ -80,6 +80,14 @@ class SignalProcessorTest {
         assertEquals(1001f, sp.zero1!!, 0.5f)
     }
 
+    @Test fun smoothingDampsSpikes() {
+        val sp = balanced(ProcessorSettings(smoothing = 4, sensitivity = 10))
+        var t = 2000L
+        repeat(10) { sp.process(1001, 500, t); t += 40 }
+        val spike = sp.process(1081, 500, t)          // eenmalige uitschieter van 80
+        assertEquals(20f, spike.d1, 1f)               // gedempt tot 80/4
+    }
+
     @Test fun unbalancedGivesZero() {
         val r = SignalProcessor().process(2000, 1000, 0)
         assertFalse(r.balanced)
@@ -87,7 +95,7 @@ class SignalProcessorTest {
     }
 
     @Test fun learnAndMatch() {
-        val sp = balanced(ProcessorSettings(sensitivity = 10))
+        val sp = balanced(ProcessorSettings(smoothing = 1, sensitivity = 10))
         val learn = LearnSession()
         var t = 2000L
         for (a in listOf(0, 10, 40, 90, 120, 90, 40, 10, 0)) {

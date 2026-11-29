@@ -17,9 +17,12 @@ data class ProcessorSettings(
     val autoBalanceTauS: Float = 8f,
     val polarity: Polarity = Polarity.ABSOLUTE,
     val balanceDurationMs: Long = 1000,
+    /** Demping: lopend gemiddelde over zoveel ontvangen waarden (1 = uit). */
+    val smoothing: Int = 3,
 ) {
     companion object {
         val SENSITIVITY = 1..20
+        val SMOOTHING = 1..12
         const val FULL_SCALE_COUNTS = 400f
     }
 }
@@ -58,6 +61,25 @@ class SignalProcessor(var settings: ProcessorSettings = ProcessorSettings()) {
     private var count = 0
     private var lastTime: Long? = null
     private var ratioSmooth: Float? = null
+    private val sm1 = FloatArray(12)
+    private val sm2 = FloatArray(12)
+    private var smPos = 0
+    private var smFill = 0
+
+    /** Lopend gemiddelde over de laatste [ProcessorSettings.smoothing] ruwe waarden. */
+    private fun smooth(raw1: Int, raw2: Int): Pair<Float, Float> {
+        val n = settings.smoothing.coerceIn(ProcessorSettings.SMOOTHING)
+        sm1[smPos] = raw1.toFloat(); sm2[smPos] = raw2.toFloat()
+        smPos = (smPos + 1) % sm1.size
+        if (smFill < sm1.size) smFill++
+        val m = min(n, smFill)
+        var a = 0f; var b = 0f
+        for (k in 1..m) {
+            val idx = (smPos - k + sm1.size) % sm1.size
+            a += sm1[idx]; b += sm2[idx]
+        }
+        return a / m to b / m
+    }
 
     val isBalanced: Boolean get() = zero1 != null
 
@@ -72,10 +94,11 @@ class SignalProcessor(var settings: ProcessorSettings = ProcessorSettings()) {
     fun clearBalance() { zero1 = null; zero2 = null; balancing = false }
 
     fun process(raw1: Int, raw2: Int, timeMs: Long): Reading {
+        val (v1, v2) = smooth(raw1, raw2)
         var progress: Float? = null
         if (balancing) {
             if (balanceStart < 0) balanceStart = timeMs
-            sum1 += raw1; sum2 += raw2; count++
+            sum1 += v1; sum2 += v2; count++
             val elapsed = timeMs - balanceStart
             progress = min(1f, elapsed.toFloat() / settings.balanceDurationMs)
             if (elapsed >= settings.balanceDurationMs && count > 0) {
@@ -94,8 +117,8 @@ class SignalProcessor(var settings: ProcessorSettings = ProcessorSettings()) {
             return Reading(timeMs, raw1, raw2, 0f, 0f, 0f, null, false, false, progress)
         }
 
-        val d1 = applyPolarity(raw1 - z1)
-        val d2 = applyPolarity(raw2 - z2)
+        val d1 = applyPolarity(v1 - z1)
+        val d2 = applyPolarity(v2 - z2)
         val level = levelOf(d1)
         val present = level >= settings.threshold
 
@@ -104,8 +127,8 @@ class SignalProcessor(var settings: ProcessorSettings = ProcessorSettings()) {
         if (settings.autoBalance && !balancing && prev != null && timeMs > prev) {
             val dt = (timeMs - prev) / 1000f
             val k = min(1f, dt / max(0.5f, settings.autoBalanceTauS))
-            zero1 = z1 + (raw1 - z1) * k
-            zero2 = z2 + (raw2 - z2) * k
+            zero1 = z1 + (v1 - z1) * k
+            zero2 = z2 + (v2 - z2) * k
         }
         lastTime = timeMs
 

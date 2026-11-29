@@ -9,7 +9,7 @@ data class DetectorParams(
     val d1: Int = 20,
     val d2: Int = 60,
     val f: Int = 60,
-    val avg: Int = 4,
+    val avg: Int = 8,
     val vcal: Float = 1.0f,
 ) {
     /** Brengt alle waarden binnen de firmwaregrenzen (incl. d2 >= d1 + 10). */

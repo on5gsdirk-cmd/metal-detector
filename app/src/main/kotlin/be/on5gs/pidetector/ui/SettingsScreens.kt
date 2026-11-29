@@ -211,6 +211,10 @@ fun SoundDisplayScreen(prefs: AppPrefs, onUpdate: ((AppPrefs) -> AppPrefs) -> Un
             SectionTitle(stringResource(R.string.processing))
             FloatParam(stringResource(R.string.detect_threshold), "${(p.threshold * 100).roundToInt()} %", p.threshold, 0.02f..0.5f,
                 stringResource(R.string.detect_threshold_hint)) { v -> onUpdate { it.copy(processor = it.processor.copy(threshold = v)) } }
+            FloatParam(stringResource(R.string.smoothing), p.smoothing.toString(), p.smoothing.toFloat(), 1f..12f,
+                stringResource(R.string.smoothing_hint), steps = 10) { v ->
+                onUpdate { it.copy(processor = it.processor.copy(smoothing = v.roundToInt().coerceIn(1, 12))) }
+            }
             SwitchRow(stringResource(R.string.auto_balance), p.autoBalance, stringResource(R.string.auto_balance_hint)) { v ->
                 onUpdate { it.copy(processor = it.processor.copy(autoBalance = v)) }
             }
